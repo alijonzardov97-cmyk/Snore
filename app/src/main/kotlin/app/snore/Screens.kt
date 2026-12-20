@@ -81,6 +81,8 @@ fun SleepScreen(onToggle: () -> Unit) {
     val events by SnoreState.eventsInSeries.collectAsState()
     val triggers by SnoreState.triggers.collectAsState()
     val nnShare by SnoreState.nnShare.collectAsState()
+    val farts by SnoreState.farts.collectAsState()
+    val countFarts by SettingsStore.countFarts.collectAsState()
     val error by SnoreState.error.collectAsState()
     val threshold by SettingsStore.threshold.collectAsState()
 
@@ -133,6 +135,9 @@ fun SleepScreen(onToggle: () -> Unit) {
             StatCard("$triggers", "вибраций за ночь", Modifier.weight(1f))
             StatCard("${(nnShare * 100).toInt()}%", "времени работает нейросеть", Modifier.weight(1f))
         }
+        if (countFarts) {
+            StatCard("$farts", "пуков за эту сессию", Modifier.fillMaxWidth())
+        }
 
         if (running) {
             OutlinedButton(
@@ -178,7 +183,7 @@ fun NightScreen() {
 private fun NightContent(record: NightRecord?, countFarts: Boolean) {
     val c = LocalPalette.current
     if (record == null) {
-        Txt("Пока нет записей. Запустите прослушивание на ночь.", 15, color = c.muted)
+        Txt("Пока нет записей. Итог ночи сохраняется, когда вы останавливаете прослушивание. Счётчик пуков в реальном времени виден на экране «Сон».", 15, color = c.muted)
         return
     }
     val h = record.listenedSec / 3600

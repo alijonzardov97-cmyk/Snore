@@ -12,8 +12,19 @@ android {
         applicationId = "app.snore"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        // Номер сборки задаёт CI (-PbuildNumber=N), он же в теге релиза build-N
+        versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
+        versionName = "1.0"
+    }
+
+    // Одна и та же подпись у всех сборок, иначе Android не даст поставить обновление поверх.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

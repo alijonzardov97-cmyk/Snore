@@ -455,6 +455,15 @@ fun SettingsScreen() {
     val countFarts by SettingsStore.countFarts.collectAsState()
     val minEvents by SettingsStore.minEvents.collectAsState()
     val cfg = remember { DetectorConfig() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val updateState by Updater.state.collectAsState()
+    var showAbout by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { Updater.checkOnce(ctx) }
+
+    if (showAbout) {
+        AboutScreen { showAbout = false }
+        return
+    }
 
     ScreenColumn {
         Txt("Настройки", 22, FontWeight.Bold)
@@ -545,6 +554,8 @@ fun SettingsScreen() {
         CardBox(padding = 16.dp) {
             SwitchRow("Считать пуки", "Отдельный счётчик за ночь, на вибрацию не влияет", countFarts, SettingsStore::setCountFarts)
         }
+
+        AboutLink(updateState is UpdateState.Available || updateState is UpdateState.Ready || updateState is UpdateState.Downloading) { showAbout = true }
     }
 }
 

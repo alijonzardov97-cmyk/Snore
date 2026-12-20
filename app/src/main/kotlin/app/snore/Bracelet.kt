@@ -6,8 +6,8 @@ import android.os.Vibrator
 import android.util.Log
 
 /**
- * Устройство на руке, которое вибрирует. Сейчас есть только заглушка [PhoneBracelet],
- * позже здесь появится BLE-клиент к DA14531.
+ * Устройство на руке, которое вибрирует. Основная реализация: [LinkBracelet] (BLE к DA14531, см. BraceletLink),
+ * запасная: [PhoneBracelet] (вибрирует телефон).
  */
 interface Bracelet {
     /** level: 1..3, чем выше, тем сильнее/длиннее вибрация. */
@@ -16,10 +16,8 @@ interface Bracelet {
 }
 
 /**
- * Заглушка вместо BLE: пишет в лог и (если включено в настройках) вибрирует сам телефон.
- *
- * Будущий BLE-протокол (предложение): одна GATT-характеристика на запись,
- * 1 байт = level (0 = стоп, 1..3 = сила). Прошивка DA14531 сама выбирает длительность.
+ * Запасной вариант: пишет в лог и (если включено в настройках) вибрирует сам телефон.
+ * BLE-протокол браслета: docs/bracelet-protocol.md.
  */
 class PhoneBracelet(context: Context) : Bracelet {
     private val vibrator = context.getSystemService(Vibrator::class.java)

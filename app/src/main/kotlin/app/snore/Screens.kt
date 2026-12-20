@@ -1,5 +1,7 @@
 package app.snore
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -357,22 +360,72 @@ fun BraceletScreen() {
     val ctx = LocalContext.current
     val level by SettingsStore.maxLevel.collectAsState()
     val phoneVibrate by SettingsStore.phoneVibrate.collectAsState()
+    val paired by BraceletStore.paired.collectAsState()
+    val status by BraceletLink.status.collectAsState()
+    val battery by BraceletLink.battery.collectAsState()
+    var message by remember { mutableStateOf<String?>(null) }
+
+    // Соединение держится, пока экран открыт (и пока работает сервис прослушивания).
+    val bracelet = remember { LinkBracelet(ctx) }
+    DisposableEffect(Unit) { onDispose { bracelet.close() } }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) BraceletLink.restart() else message = "Без разрешения на Bluetooth браслет не найти"
+    }
+    val addBracelet = {
+        scanBraceletQr(
+            ctx,
+            onPaired = { if (!BlePerms.granted(ctx)) permLauncher.launch(BlePerms.required()) },
+            onMessage = { message = it },
+        )
+    }
 
     ScreenColumn {
         Txt("Браслет", 22, FontWeight.Bold)
         CardBox {
-            Txt("SnoreBand", 17, FontWeight.SemiBold)
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(c.muted))
-                Txt("BLE-подключение появится позже", 13, color = c.muted)
+            val p = paired
+            if (p == null) {
+                Txt("Браслет не добавлен", 17, FontWeight.SemiBold)
+                Txt(
+                    "Отсканируйте QR-код на браслете. Пока его нет, вибрирует сам телефон (если включено ниже).",
+                    13, color = c.muted, modifier = Modifier.padding(top = 8.dp),
+                )
+                Button(
+                    onClick = { addBracelet() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                ) { Txt("Добавить по QR-коду", 16, FontWeight.SemiBold, c.onAccent) }
+            } else {
+                Txt(p.advertisedName, 17, FontWeight.SemiBold)
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (status == BraceletStatus.CONNECTED) c.ok else c.muted))
+                    Txt(status.text + (battery?.let { " · заряд $it%" } ?: ""), 13, color = c.muted)
+                }
+                if (status == BraceletStatus.NO_PERMISSION) {
+                    OutlinedButton(
+                        onClick = { permLauncher.launch(BlePerms.required()) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Txt("Дать разрешение", 15, FontWeight.Medium, c.accent) }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { addBracelet() },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Txt("Заменить", 15, FontWeight.Medium, c.text) }
+                    OutlinedButton(
+                        onClick = { BraceletStore.forget(); BraceletLink.restart(); message = "Браслет удалён" },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Txt("Забыть", 15, FontWeight.Medium, c.text) }
+                }
             }
-            Txt(
-                "Пока вместо браслета вибрирует сам телефон. Когда будет прошивка на DA14531, здесь появятся заряд и сигнал.",
-                13, color = c.muted, modifier = Modifier.padding(top = 10.dp),
-            )
+            message?.let { Txt(it, 13, color = c.accent, modifier = Modifier.padding(top = 10.dp)) }
         }
         Button(
-            onClick = { PhoneBracelet(ctx).vibrate(level) },
+            onClick = { bracelet.vibrate(level) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
@@ -383,7 +436,7 @@ fun BraceletScreen() {
         Segmented(listOf("Слабая", "Средняя", "Сильная"), level - 1, { SettingsStore.setMaxLevel(it + 1) })
 
         Divider()
-        SwitchRow("Вибрировать на телефоне", "Пока нет браслета, нужно для проверки", phoneVibrate, SettingsStore::setPhoneVibrate)
+        SwitchRow("Вибрировать на телефоне", "Когда браслет не подключён, вибрирует телефон", phoneVibrate, SettingsStore::setPhoneVibrate)
         Divider()
     }
 }

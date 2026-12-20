@@ -46,6 +46,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Сканер QR-кода браслета (не требует разрешения на камеру)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // YAMNet (AudioSet, есть класс "Snoring") через TFLite Task Library
     implementation("org.tensorflow:tensorflow-lite-task-audio:0.4.4")

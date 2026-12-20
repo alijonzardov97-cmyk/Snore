@@ -63,7 +63,7 @@ class SnoreService : Service() {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "snore:listen").apply {
                 acquire(MAX_SESSION_MS + 60_000L)
             }
-            bracelet = PhoneBracelet(this)
+            bracelet = LinkBracelet(this)
             SnoreState.error.value = null
             SnoreState.triggers.value = 0
             SnoreState.nnShare.value = 0f

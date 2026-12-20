@@ -7,5 +7,6 @@ class SnoreApp : Application() {
         super.onCreate()
         SettingsStore.init(this)
         NightStore.init(this)
+        BraceletStore.init(this)
     }
 }

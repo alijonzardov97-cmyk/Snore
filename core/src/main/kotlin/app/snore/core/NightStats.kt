@@ -18,6 +18,12 @@ data class NightRecord(
     val hourlyFarts: List<Int> = List(24) { 0 },
     /** Сколько раз звук "Fart" держался не меньше 1,5 с ("Мега-пук"). */
     val megaFartCount: Int = 0,
+    /** Самый долгий звук "Fart" за ночь, мс. */
+    val longestFartMs: Int = 0,
+    /** Наименьший промежуток между двумя пуками за ночь, секунды (null, если пуков меньше двух). */
+    val minFartGapSec: Int? = null,
+    /** Счётчик пуков был включён в эту ночь (нужно, чтобы отличить "0 пуков" от "не считали"). */
+    val fartsTracked: Boolean = false,
 ) {
     /** Доля времени прослушивания, когда был храп, 0..1. */
     val snoreFraction: Float

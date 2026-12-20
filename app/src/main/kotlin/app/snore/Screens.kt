@@ -172,9 +172,18 @@ fun NightScreen() {
         records = withContext(Dispatchers.IO) { NightStore.load() }
     }
 
+    var showAch by remember { mutableStateOf(false) }
+    val results = remember(records, countFarts) { visibleAchievements(records, countFarts) }
+
+    if (showAch) {
+        AchievementsScreen(records, countFarts) { showAch = false }
+        return
+    }
+
     ScreenColumn {
         Txt(if (sub == 0) "Последняя ночь" else "Динамика за месяц", 22, FontWeight.Bold)
         Segmented(listOf("Ночь", "Месяц"), sub, { sub = it })
+        AchievementsLink(results.count { it.unlockedOn != null }, results.size, hasNewAchievement(records, results)) { showAch = true }
         if (sub == 0) NightContent(records.lastOrNull(), countFarts) else MonthContent(records)
     }
 }

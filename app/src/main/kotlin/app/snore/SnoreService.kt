@@ -186,6 +186,7 @@ class SnoreService : Service() {
                         recorder.addFart()
                     }
                     if (fartCounter.megaReached) recorder.addMegaFart()
+                    recorder.noteFartCounting(fartCounter.longestMs)
                 }
                 steps++
 

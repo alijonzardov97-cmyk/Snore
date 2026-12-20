@@ -29,6 +29,10 @@ class EventCounter(
     var megaReached = false
         private set
 
+    /** Самый долгий звук за всё время работы счётчика, мс. */
+    var longestMs = 0L
+        private set
+
     /** Возвращает true, если засчитано новое событие. [stepMs] - шаг между вызовами. */
     fun onScore(timestampMs: Long, score: Float, stepMs: Long = 500): Boolean {
         megaReached = false
@@ -40,6 +44,8 @@ class EventCounter(
             riseMs = timestampMs
             megaDone = false
         }
+        val dur = timestampMs - riseMs + stepMs
+        if (dur > longestMs) longestMs = dur
         if (!megaDone && timestampMs - riseMs + stepMs >= megaMinMs) {
             megaDone = true
             megaReached = true
@@ -60,5 +66,6 @@ class EventCounter(
         megaCount = 0
         megaReached = false
         megaDone = false
+        longestMs = 0
     }
 }

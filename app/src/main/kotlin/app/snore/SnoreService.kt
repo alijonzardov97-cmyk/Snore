@@ -195,7 +195,7 @@ class SnoreService : Service() {
                     scoreThreshold = threshold,
                     maxLevel = SettingsStore.maxLevel.value,
                     minEventsInSeries = SettingsStore.minEvents.value,
-                    cooldownMs = SettingsStore.cooldownMin.value * 60_000L,
+                    cooldownMs = SettingsStore.cooldownSec.value * 1_000L,
                 )
                 val trigger = detector.onScore(now, score)
                 recorder.addStep(stepMs, score >= threshold)

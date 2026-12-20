@@ -464,7 +464,7 @@ fun SettingsScreen() {
     val theme by SettingsStore.theme.collectAsState()
     val countFarts by SettingsStore.countFarts.collectAsState()
     val minEvents by SettingsStore.minEvents.collectAsState()
-    val cooldownMin by SettingsStore.cooldownMin.collectAsState()
+    val cooldownSec by SettingsStore.cooldownSec.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val updateState by Updater.state.collectAsState()
     var showAbout by remember { mutableStateOf(false) }
@@ -517,9 +517,9 @@ fun SettingsScreen() {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StepButton("−", enabled = cooldownMin > 1, label = "Меньше пауза") { SettingsStore.setCooldownMin(cooldownMin - 1) }
-                Txt("$cooldownMin мин", 17, FontWeight.SemiBold, c.accent, Modifier.padding(horizontal = 16.dp), TextAlign.Center)
-                StepButton("+", enabled = cooldownMin < 30, label = "Больше пауза") { SettingsStore.setCooldownMin(cooldownMin + 1) }
+                StepButton("−", enabled = cooldownSec > 1, label = "Меньше пауза") { SettingsStore.setCooldownSec(cooldownSec - cooldownStep(cooldownSec - 1)) }
+                Txt(cooldownText(cooldownSec), 17, FontWeight.SemiBold, c.accent, Modifier.padding(horizontal = 16.dp), TextAlign.Center)
+                StepButton("+", enabled = cooldownSec < 120, label = "Больше пауза") { SettingsStore.setCooldownSec(cooldownSec + cooldownStep(cooldownSec)) }
             }
         }
 
@@ -596,4 +596,17 @@ private fun StepButton(symbol: String, enabled: Boolean, label: String, onClick:
     ) {
         Txt(symbol, 22, FontWeight.SemiBold, if (enabled) c.accent else c.muted.copy(alpha = 0.4f))
     }
+}
+
+/** Шаг паузы зависит от величины: до 10 с по 1 с, до 60 с по 5 с, дальше по 10 с. [from] = значение, от которого считаем шаг. */
+private fun cooldownStep(from: Int): Int = when {
+    from < 10 -> 1
+    from < 60 -> 5
+    else -> 10
+}
+
+private fun cooldownText(sec: Int): String = when {
+    sec < 60 -> "$sec сек"
+    sec % 60 == 0 -> "${sec / 60} мин"
+    else -> "${sec / 60} мин ${sec % 60} сек"
 }

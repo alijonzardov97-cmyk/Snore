@@ -68,10 +68,10 @@ object Updater {
         _state.value = UpdateState.Checking
         scope.launch {
             _state.value = try {
-                val found = fetchLatest()
+                val found = fetchWithFallback()
                 if (found != null && Updates.isNewer(found.build, current)) UpdateState.Available(found) else UpdateState.UpToDate
             } catch (e: Exception) {
-                UpdateState.Failed("Не удалось проверить: нет связи с GitHub")
+                UpdateState.Failed("Не удалось проверить. ${e.message ?: e.javaClass.simpleName}")
             }
         }
     }
@@ -84,7 +84,7 @@ object Updater {
         scope.launch {
             _state.value = try {
                 target.delete()
-                val conn = open(info.url)
+                val conn = open(info.url, "*/*")
                 val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.sizeBytes
                 var done = 0L
                 var last = -1
@@ -112,7 +112,7 @@ object Updater {
                 }
             } catch (e: Exception) {
                 target.delete()
-                UpdateState.Failed("Не удалось скачать: нет связи с GitHub")
+                UpdateState.Failed("Не удалось скачать. ${describe(e)}")
             }
         }
     }
@@ -140,14 +140,58 @@ object Updater {
         _state.value = UpdateState.Idle
     }
 
-    private fun open(url: String): HttpURLConnection {
+    private fun open(url: String, accept: String = "application/vnd.github+json"): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 20_000
-        c.setRequestProperty("Accept", "application/vnd.github+json")
+        c.setRequestProperty("Accept", accept)
         c.setRequestProperty("User-Agent", "Snore-app")
         if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
         return c
+    }
+
+    private fun describe(e: Exception): String = when (e) {
+        is java.net.UnknownHostException -> "адрес не найден (нет интернета или DNS блокирует)"
+        is java.net.SocketTimeoutException -> "время ожидания вышло (сайт не отвечает)"
+        is javax.net.ssl.SSLException -> "ошибка защищённого соединения (${e.message ?: "SSL"})"
+        else -> e.message ?: e.javaClass.simpleName
+    }
+
+    /** Сначала API; если не вышло, лента релизов на github.com (другой адрес, его блокируют реже). */
+    private fun fetchWithFallback(): UpdateInfo? {
+        val first = try {
+            return fetchLatest()
+        } catch (e: Exception) {
+            describe(e)
+        }
+        try {
+            return fetchFromFeed()
+        } catch (e: Exception) {
+            throw java.io.IOException("api.github.com: $first; github.com: ${describe(e)}")
+        }
+    }
+
+    /** Лента https://github.com/<repo>/releases.atom: теги и даты, ссылка на файл строится по тегу. */
+    private fun fetchFromFeed(): UpdateInfo? {
+        val conn = open("https://github.com/$REPO/releases.atom", "*/*")
+        val xml = conn.inputStream.bufferedReader().use { it.readText() }
+        var best: UpdateInfo? = null
+        val entry = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL)
+        for (m in entry.findAll(xml)) {
+            val body = m.groupValues[1]
+            val tag = Regex("/releases/tag/([^\"]+)\"").find(body)?.groupValues?.get(1) ?: continue
+            val build = Updates.buildNumber(tag) ?: continue
+            if (best != null && build <= best.build) continue
+            val date = Regex("<updated>([^<]+)</updated>").find(body)?.groupValues?.get(1) ?: ""
+            best = UpdateInfo(
+                build = build,
+                url = "https://github.com/$REPO/releases/download/$tag/$APK_NAME",
+                sizeBytes = 0L,
+                date = formatDate(date),
+                notes = "",
+            )
+        }
+        return best
     }
 
     /** Самый новый релиз вида build-N с файлом app-debug.apk. */

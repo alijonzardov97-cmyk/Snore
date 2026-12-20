@@ -180,9 +180,12 @@ class SnoreService : Service() {
                         fartScore = categories.firstOrNull { it.label.equals("Fart", ignoreCase = true) }?.score ?: 0f
                     }
                 }
-                if (SettingsStore.countFarts.value && fartCounter.onScore(now, fartScore)) {
-                    SnoreState.farts.value += 1
-                    recorder.addFart()
+                if (SettingsStore.countFarts.value) {
+                    if (fartCounter.onScore(now, fartScore, stepMs.toLong())) {
+                        SnoreState.farts.value += 1
+                        recorder.addFart()
+                    }
+                    if (fartCounter.megaReached) recorder.addMegaFart()
                 }
                 steps++
 

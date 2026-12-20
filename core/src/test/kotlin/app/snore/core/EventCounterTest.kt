@@ -31,4 +31,32 @@ class EventCounterTest {
         assertFalse(c.onScore(0, 0.39f))
         assertEquals(0, c.count)
     }
+
+    @Test
+    fun megaNeedsAtLeast1500ms() {
+        val c = EventCounter()
+        // шаг 500 мс: три шага подряд = 1500 мс
+        c.onScore(0, 0.9f); assertFalse(c.megaReached)
+        c.onScore(500, 0.9f); assertFalse(c.megaReached)
+        c.onScore(1_000, 0.9f); assertTrue(c.megaReached)
+        c.onScore(1_500, 0.9f); assertFalse(c.megaReached) // один раз на звук
+        assertEquals(1, c.megaCount)
+        assertEquals(1, c.count)
+    }
+
+    @Test
+    fun shortSoundIsNotMega() {
+        val c = EventCounter()
+        c.onScore(0, 0.9f); c.onScore(500, 0.9f)
+        c.onScore(1_000, 0f)
+        assertEquals(0, c.megaCount)
+    }
+
+    @Test
+    fun megaWorksWithOneSecondStep() {
+        val c = EventCounter()
+        c.onScore(0, 0.9f, 1_000); assertFalse(c.megaReached)
+        c.onScore(1_000, 0.9f, 1_000); assertTrue(c.megaReached)
+        assertEquals(1, c.megaCount)
+    }
 }

@@ -3,19 +3,47 @@ package app.snore.core
 /**
  * Считает короткие звуковые события по оценке одного класса: по одному событию на каждый подъём
  * оценки выше порога, не чаще чем раз в [minGapMs]. Не зависит от Android.
+ *
+ * Дополнительно меряет длительность звука (только по времени, без громкости): если оценка держится
+ * выше порога не меньше [megaMinMs], это "мега-событие" (достижение "Мега-пук"). Длительность =
+ * время от начала подъёма до последнего шага выше порога + длина шага.
  */
-class EventCounter(var threshold: Float = 0.4f, private val minGapMs: Long = 2_500) {
+class EventCounter(
+    var threshold: Float = 0.4f,
+    private val minGapMs: Long = 2_500,
+    private val megaMinMs: Long = 1_500,
+) {
     private var inEvent = false
     private var lastMs = Long.MIN_VALUE
+    private var riseMs = 0L
+    private var megaDone = false
 
     var count = 0
         private set
 
-    /** Возвращает true, если засчитано новое событие. */
-    fun onScore(timestampMs: Long, score: Float): Boolean {
+    /** Сколько звуков продлилось не меньше [megaMinMs]. */
+    var megaCount = 0
+        private set
+
+    /** true только в вызове [onScore], на котором текущий звук достиг [megaMinMs]. */
+    var megaReached = false
+        private set
+
+    /** Возвращает true, если засчитано новое событие. [stepMs] - шаг между вызовами. */
+    fun onScore(timestampMs: Long, score: Float, stepMs: Long = 500): Boolean {
+        megaReached = false
         if (score < threshold) {
             inEvent = false
             return false
+        }
+        if (!inEvent) {
+            riseMs = timestampMs
+            megaDone = false
+        }
+        if (!megaDone && timestampMs - riseMs + stepMs >= megaMinMs) {
+            megaDone = true
+            megaReached = true
+            megaCount++
         }
         if (inEvent) return false
         inEvent = true
@@ -29,5 +57,8 @@ class EventCounter(var threshold: Float = 0.4f, private val minGapMs: Long = 2_5
         inEvent = false
         lastMs = Long.MIN_VALUE
         count = 0
+        megaCount = 0
+        megaReached = false
+        megaDone = false
     }
 }

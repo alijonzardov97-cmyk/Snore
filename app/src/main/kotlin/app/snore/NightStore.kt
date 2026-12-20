@@ -57,6 +57,7 @@ object NightStore {
         })
         r.batteryDropPct?.let { put("batteryDrop", it) }
         put("farts", r.fartCount)
+        put("megaFarts", r.megaFartCount)
         put("hourlyFarts", JSONArray(r.hourlyFarts))
     }
 
@@ -74,6 +75,7 @@ object NightStore {
             },
             batteryDropPct = if (o.has("batteryDrop")) o.getInt("batteryDrop") else null,
             fartCount = o.optInt("farts", 0),
+            megaFartCount = o.optInt("megaFarts", 0),
             hourlyFarts = o.optJSONArray("hourlyFarts")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: List(24) { 0 },
         )
     }

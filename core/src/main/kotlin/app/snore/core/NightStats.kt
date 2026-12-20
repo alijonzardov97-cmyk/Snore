@@ -16,6 +16,8 @@ data class NightRecord(
     /** Сколько раз за ночь нейросеть услышала класс "Fart" (только если счётчик включён в настройках). */
     val fartCount: Int = 0,
     val hourlyFarts: List<Int> = List(24) { 0 },
+    /** Сколько раз звук "Fart" держался не меньше 1,5 с ("Мега-пук"). */
+    val megaFartCount: Int = 0,
 ) {
     /** Доля времени прослушивания, когда был храп, 0..1. */
     val snoreFraction: Float

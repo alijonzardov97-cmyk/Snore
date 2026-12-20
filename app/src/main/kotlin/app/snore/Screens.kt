@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.snore.core.DetectorConfig
 import app.snore.core.NightRecord
 import app.snore.core.NightStats
 import kotlinx.coroutines.Dispatchers
@@ -465,7 +464,7 @@ fun SettingsScreen() {
     val theme by SettingsStore.theme.collectAsState()
     val countFarts by SettingsStore.countFarts.collectAsState()
     val minEvents by SettingsStore.minEvents.collectAsState()
-    val cfg = remember { DetectorConfig() }
+    val cooldownMin by SettingsStore.cooldownMin.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val updateState by Updater.state.collectAsState()
     var showAbout by remember { mutableStateOf(false) }
@@ -511,9 +510,16 @@ fun SettingsScreen() {
                 StepButton("+", enabled = minEvents < 10, label = "Больше храпов") { SettingsStore.setMinEvents(minEvents + 1) }
             }
             Divider()
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Txt("Пауза после вибрации")
-                Txt("${cfg.cooldownMs / 60_000} мин", 15, FontWeight.SemiBold, c.accent)
+            Txt("Пауза после вибрации", modifier = Modifier.padding(top = 10.dp))
+            Txt("Столько программа не вибрирует снова, даже если храп продолжается.", 13, color = c.muted)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StepButton("−", enabled = cooldownMin > 1, label = "Меньше пауза") { SettingsStore.setCooldownMin(cooldownMin - 1) }
+                Txt("$cooldownMin мин", 17, FontWeight.SemiBold, c.accent, Modifier.padding(horizontal = 16.dp), TextAlign.Center)
+                StepButton("+", enabled = cooldownMin < 30, label = "Больше пауза") { SettingsStore.setCooldownMin(cooldownMin + 1) }
             }
         }
 

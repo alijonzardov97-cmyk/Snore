@@ -1,6 +1,6 @@
-# Протокол браслета (DA14531)
+# Протокол браслета
 
-Для прошивки. Реализация на стороне телефона: `core/.../BraceletProtocol.kt` и `app/.../BraceletLink.kt`.
+Для прошивки (микроконтроллер: nRF52810, см. `bracelet-hw.md`; протокол от выбора чипа не зависит). Реализация на стороне телефона: `core/.../BraceletProtocol.kt` и `app/.../BraceletLink.kt`.
 
 ## Рекламный пакет
 - Имя (Complete Local Name): `Snore-XXXXXX`, где `XXXXXX` = id браслета (6 hex, заглавные).

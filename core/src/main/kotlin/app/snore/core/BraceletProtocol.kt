@@ -10,7 +10,7 @@ data class Pairing(val id: String, val keyHex: String) {
 }
 
 /**
- * Протокол телефон <-> браслет (DA14531). Не зависит от Android, описание для прошивки: docs/bracelet-protocol.md.
+ * Протокол телефон <-> браслет (nRF52810). Не зависит от Android, описание для прошивки: docs/bracelet-protocol.md.
  *
  * QR: `snore://v1?id=A1B2C3&key=00112233445566778899aabbccddeeff`.
  * После подключения: прочитать CHALLENGE (8 байт), записать в AUTH первые 8 байт HMAC-SHA256(key, challenge),

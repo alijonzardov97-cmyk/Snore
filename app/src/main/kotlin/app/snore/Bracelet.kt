@@ -6,7 +6,7 @@ import android.os.Vibrator
 import android.util.Log
 
 /**
- * Устройство на руке, которое вибрирует. Основная реализация: [LinkBracelet] (BLE к DA14531, см. BraceletLink),
+ * Устройство на руке, которое вибрирует. Основная реализация: [LinkBracelet] (BLE к браслету на nRF52810, см. BraceletLink),
  * запасная: [PhoneBracelet] (вибрирует телефон).
  */
 interface Bracelet {

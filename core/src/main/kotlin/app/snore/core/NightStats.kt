@@ -13,6 +13,9 @@ data class NightRecord(
     val vibrations: List<VibrationEvent>,
     /** Расход заряда за ночь, %, null если неизвестен (например, на зарядке). */
     val batteryDropPct: Int? = null,
+    /** Сколько раз за ночь нейросеть услышала класс "Fart" (только если счётчик включён в настройках). */
+    val fartCount: Int = 0,
+    val hourlyFarts: List<Int> = List(24) { 0 },
 ) {
     /** Доля времени прослушивания, когда был храп, 0..1. */
     val snoreFraction: Float

@@ -20,6 +20,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import app.snore.core.DetectorConfig
+import app.snore.core.EventCounter
 import app.snore.core.LoudnessGate
 import app.snore.core.SnoreDetector
 import kotlinx.coroutines.CoroutineScope
@@ -127,6 +128,8 @@ class SnoreService : Service() {
         val gate = LoudnessGate()
         val detector = SnoreDetector(DetectorConfig())
         val recorder = NightRecorder()
+        val fartCounter = EventCounter()
+        SnoreState.farts.value = 0
         val startedMs = SystemClock.elapsedRealtime()
         val batteryAtStart = batteryPct()
         val chargingAtStart = isCharging()
@@ -168,12 +171,18 @@ class SnoreService : Service() {
                 }
 
                 var score = 0f
+                var fartScore = 0f
                 if (needNn) {
                     nnRuns++
-                    score = classifier.classify(tensor)
-                        .flatMap { it.categories }
-                        .firstOrNull { it.label.equals("Snoring", ignoreCase = true) }
-                        ?.score ?: 0f
+                    val categories = classifier.classify(tensor).flatMap { it.categories }
+                    score = categories.firstOrNull { it.label.equals("Snoring", ignoreCase = true) }?.score ?: 0f
+                    if (SettingsStore.countFarts.value) {
+                        fartScore = categories.firstOrNull { it.label.equals("Fart", ignoreCase = true) }?.score ?: 0f
+                    }
+                }
+                if (SettingsStore.countFarts.value && fartCounter.onScore(now, fartScore)) {
+                    SnoreState.farts.value += 1
+                    recorder.addFart()
                 }
                 steps++
 

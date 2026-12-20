@@ -159,6 +159,7 @@ fun SleepScreen(onToggle: () -> Unit) {
 @Composable
 fun NightScreen() {
     val running by SnoreState.running.collectAsState()
+    val countFarts by SettingsStore.countFarts.collectAsState()
     var sub by remember { mutableIntStateOf(0) }
     var records by remember { mutableStateOf(emptyList<NightRecord>()) }
     LaunchedEffect(running, sub) {
@@ -169,12 +170,12 @@ fun NightScreen() {
     ScreenColumn {
         Txt(if (sub == 0) "Последняя ночь" else "Динамика за месяц", 22, FontWeight.Bold)
         Segmented(listOf("Ночь", "Месяц"), sub, { sub = it })
-        if (sub == 0) NightContent(records.lastOrNull()) else MonthContent(records)
+        if (sub == 0) NightContent(records.lastOrNull(), countFarts) else MonthContent(records)
     }
 }
 
 @Composable
-private fun NightContent(record: NightRecord?) {
+private fun NightContent(record: NightRecord?, countFarts: Boolean) {
     val c = LocalPalette.current
     if (record == null) {
         Txt("Пока нет записей. Запустите прослушивание на ночь.", 15, color = c.muted)
@@ -187,6 +188,10 @@ private fun NightContent(record: NightRecord?) {
         StatCard("${record.vibrations.size}", "вибраций", Modifier.weight(1f))
         StatCard("%d:%02d".format(h, m), "прослушивание", Modifier.weight(1f))
         StatCard(record.batteryDropPct?.let { "−$it%" } ?: "—", "заряд за ночь", Modifier.weight(1f))
+    }
+
+    if (countFarts) {
+        StatCard("${record.fartCount}", "пуков за ночь (примерно)", Modifier.fillMaxWidth())
     }
 
     CardBox {
@@ -380,6 +385,7 @@ fun SettingsScreen() {
     val autostop by SettingsStore.autostop.collectAsState()
     val chargingOnly by SettingsStore.chargingOnly.collectAsState()
     val theme by SettingsStore.theme.collectAsState()
+    val countFarts by SettingsStore.countFarts.collectAsState()
     val cfg = remember { DetectorConfig() }
 
     ScreenColumn {
@@ -456,6 +462,11 @@ fun SettingsScreen() {
             SwitchRow("Автостоп через 8 часов", "Сам выключится утром", autostop, SettingsStore::setAutostop)
             Divider()
             SwitchRow("Только на зарядке", "Не слушать, пока телефон не заряжается", chargingOnly, SettingsStore::setChargingOnly)
+        }
+
+        Txt("Дополнительно", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        CardBox(padding = 16.dp) {
+            SwitchRow("Считать пуки", "Отдельный счётчик за ночь, на вибрацию не влияет", countFarts, SettingsStore::setCountFarts)
         }
     }
 }

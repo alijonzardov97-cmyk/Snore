@@ -13,5 +13,7 @@ object SnoreState {
     val triggers = MutableStateFlow(0)
     /** Доля шагов анализа, на которых запускалась нейросеть, 0..1. */
     val nnShare = MutableStateFlow(0f)
+    /** Пуков за текущую сессию (если счётчик включён). */
+    val farts = MutableStateFlow(0)
     val error = MutableStateFlow<String?>(null)
 }

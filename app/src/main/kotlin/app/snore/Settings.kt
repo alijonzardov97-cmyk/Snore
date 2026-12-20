@@ -17,6 +17,8 @@ object SettingsStore {
     /** Максимальная сила вибрации, 1..3. */
     val maxLevel = MutableStateFlow(3)
     val phoneVibrate = MutableStateFlow(true)
+    /** Считать пуки (класс "Fart" в YAMNet). По умолчанию выключено. */
+    val countFarts = MutableStateFlow(false)
     val theme = MutableStateFlow(ThemeId.AMBER)
 
     fun init(context: Context) {
@@ -30,6 +32,7 @@ object SettingsStore {
         chargingOnly.value = p.getBoolean("chargingOnly", false)
         maxLevel.value = p.getInt("maxLevel", 3)
         phoneVibrate.value = p.getBoolean("phoneVibrate", true)
+        countFarts.value = p.getBoolean("countFarts", false)
         theme.value = ThemeId.entries.firstOrNull { it.name == p.getString("theme", null) } ?: ThemeId.AMBER
     }
 
@@ -40,5 +43,6 @@ object SettingsStore {
     fun setChargingOnly(v: Boolean) { chargingOnly.value = v; prefs?.edit()?.putBoolean("chargingOnly", v)?.apply() }
     fun setMaxLevel(v: Int) { maxLevel.value = v; prefs?.edit()?.putInt("maxLevel", v)?.apply() }
     fun setPhoneVibrate(v: Boolean) { phoneVibrate.value = v; prefs?.edit()?.putBoolean("phoneVibrate", v)?.apply() }
+    fun setCountFarts(v: Boolean) { countFarts.value = v; prefs?.edit()?.putBoolean("countFarts", v)?.apply() }
     fun setTheme(v: ThemeId) { theme.value = v; prefs?.edit()?.putString("theme", v.name)?.apply() }
 }

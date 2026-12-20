@@ -16,6 +16,8 @@ class NightRecorder(startMs: Long = System.currentTimeMillis()) {
     private var snoringMs = 0L
     private val hourlyMs = LongArray(24)
     private val vibrations = mutableListOf<VibrationEvent>()
+    private val hourlyFarts = IntArray(24)
+    private var farts = 0
     private var batteryDrop: Int? = null
     private var lastFlushMs = System.currentTimeMillis()
 
@@ -33,6 +35,11 @@ class NightRecorder(startMs: Long = System.currentTimeMillis()) {
         vibrations += VibrationEvent(nowMs, level)
     }
 
+    fun addFart(nowMs: Long = System.currentTimeMillis()) {
+        farts++
+        hourlyFarts[Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.HOUR_OF_DAY)]++
+    }
+
     fun setBatteryDrop(pct: Int?) { batteryDrop = pct }
 
     fun flush() {
@@ -46,6 +53,8 @@ class NightRecorder(startMs: Long = System.currentTimeMillis()) {
                 snoringSec = (base?.snoringSec ?: 0) + (snoringMs / 1000).toInt(),
                 hourlySnoringSec = List(24) { baseHourly.getOrElse(it) { 0 } + (hourlyMs[it] / 1000).toInt() },
                 vibrations = (base?.vibrations ?: emptyList()) + vibrations,
+                fartCount = (base?.fartCount ?: 0) + farts,
+                hourlyFarts = List(24) { (base?.hourlyFarts?.getOrNull(it) ?: 0) + hourlyFarts[it] },
                 batteryDropPct = if (batteryDrop == null) base?.batteryDropPct else (base?.batteryDropPct ?: 0) + batteryDrop!!,
             ),
         )

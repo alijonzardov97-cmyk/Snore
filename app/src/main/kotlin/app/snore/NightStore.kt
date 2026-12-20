@@ -56,6 +56,8 @@ object NightStore {
             r.vibrations.forEach { a.put(JSONObject().put("t", it.timeMs).put("l", it.level)) }
         })
         r.batteryDropPct?.let { put("batteryDrop", it) }
+        put("farts", r.fartCount)
+        put("hourlyFarts", JSONArray(r.hourlyFarts))
     }
 
     private fun fromJson(o: JSONObject): NightRecord {
@@ -71,6 +73,8 @@ object NightStore {
                 VibrationEvent(e.getLong("t"), e.getInt("l"))
             },
             batteryDropPct = if (o.has("batteryDrop")) o.getInt("batteryDrop") else null,
+            fartCount = o.optInt("farts", 0),
+            hourlyFarts = o.optJSONArray("hourlyFarts")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: List(24) { 0 },
         )
     }
 }

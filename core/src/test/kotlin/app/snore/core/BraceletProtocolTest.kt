@@ -53,4 +53,29 @@ class BraceletProtocolTest {
         assertTrue(!a.contentEquals(other))
         assertTrue(!a.contentEquals(BraceletProtocol.authResponse(key, ByteArray(8) { 9 })))
     }
+
+    @Test
+    fun commandHasLevelAndPattern() {
+        assertContentEquals(byteArrayOf(2, 1), BraceletProtocol.command(2, VibrationPattern.TWICE))
+        assertContentEquals(byteArrayOf(3, 3), BraceletProtocol.command(3, VibrationPattern.RAMP))
+        assertContentEquals(byteArrayOf(0, 0), BraceletProtocol.command(0, VibrationPattern.RAMP))
+        assertContentEquals(byteArrayOf(3, 0), BraceletProtocol.command(9, VibrationPattern.ONCE))
+    }
+
+    @Test
+    fun patternIdsAreStable() {
+        assertEquals(listOf(0, 1, 2, 3), VibrationPattern.entries.map { it.id })
+        assertEquals(VibrationPattern.TWICE, VibrationPattern.fromId(42))
+        assertEquals(VibrationPattern.RAMP, VibrationPattern.fromId(3))
+    }
+
+    @Test
+    fun pulsesMatchPatterns() {
+        assertEquals(1, Patterns.pulses(VibrationPattern.ONCE, 2).size)
+        assertEquals(2, Patterns.pulses(VibrationPattern.TWICE, 2).size)
+        assertEquals(3, Patterns.pulses(VibrationPattern.THRICE, 1).size)
+        assertEquals(listOf(1, 2, 3), Patterns.pulses(VibrationPattern.RAMP, 3).map { it.level })
+        assertEquals(listOf(1, 2, 2), Patterns.pulses(VibrationPattern.RAMP, 2).map { it.level })
+        assertEquals(listOf(1, 1, 1), Patterns.pulses(VibrationPattern.RAMP, 1).map { it.level })
+    }
 }

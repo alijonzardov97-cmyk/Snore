@@ -21,6 +21,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.snore.core.BraceletProtocol
+import app.snore.core.VibrationPattern
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.UUID
 
@@ -95,12 +96,12 @@ object BraceletLink {
     }
 
     /** true, если команда ушла на браслет. Иначе вызывающий может вибрировать телефоном. */
-    fun send(level: Int): Boolean {
+    fun send(level: Int, pattern: VibrationPattern = SettingsStore.pattern.value): Boolean {
         val g = gatt ?: return false
         val c = command ?: return false
         if (status.value != BraceletStatus.CONNECTED) return false
         @Suppress("DEPRECATION")
-        c.value = byteArrayOf(BraceletProtocol.commandByte(level))
+        c.value = BraceletProtocol.command(level, pattern)
         @Suppress("DEPRECATION")
         return g.writeCharacteristic(c)
     }

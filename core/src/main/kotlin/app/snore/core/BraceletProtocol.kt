@@ -36,6 +36,10 @@ object BraceletProtocol {
     /** Байт команды: 0 = стоп, 1..3 = сила. */
     fun commandByte(level: Int): Byte = level.coerceIn(0, 3).toByte()
 
+    /** Команда из двух байт: [сила 0..3, номер узора]. Сила 0 = стоп. Браслет проигрывает узор сам. */
+    fun command(level: Int, pattern: VibrationPattern): ByteArray =
+        byteArrayOf(commandByte(level), if (level <= 0) 0 else pattern.id.toByte())
+
     /** Разбор текста QR-кода. null, если это не QR браслета Snore. */
     fun parseQr(text: String): Pairing? {
         val t = text.trim()
@@ -57,5 +61,39 @@ object BraceletProtocol {
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(key, "HmacSHA256"))
         return mac.doFinal(nonce).copyOf(AUTH_BYTES)
+    }
+}
+
+/** Узор вибрации. Номера входят в протокол (docs/bracelet-protocol.md), менять нельзя. */
+enum class VibrationPattern(val id: Int) {
+    /** Одна длинная вибрация. */
+    ONCE(0),
+    /** Две коротких. */
+    TWICE(1),
+    /** Три коротких. */
+    THRICE(2),
+    /** Три импульса, каждый сильнее предыдущего (но не сильнее выбранной силы). */
+    RAMP(3);
+
+    companion object {
+        fun fromId(id: Int): VibrationPattern = entries.firstOrNull { it.id == id } ?: TWICE
+    }
+}
+
+/** Один импульс узора: длительность и сила 1..3. Между импульсами пауза [Patterns.GAP_MS]. */
+data class Pulse(val ms: Long, val level: Int)
+
+object Patterns {
+    const val GAP_MS = 300L
+
+    /** Узор в виде импульсов. Телефон играет его так же, как браслет. */
+    fun pulses(pattern: VibrationPattern, level: Int): List<Pulse> {
+        val l = level.coerceIn(1, 3)
+        return when (pattern) {
+            VibrationPattern.ONCE -> listOf(Pulse(when (l) { 1 -> 400L; 2 -> 700L; else -> 1_000L }, l))
+            VibrationPattern.TWICE -> List(2) { Pulse(250L, l) }
+            VibrationPattern.THRICE -> List(3) { Pulse(200L, l) }
+            VibrationPattern.RAMP -> (1..3).map { Pulse(250L, minOf(it, l)) }
+        }
     }
 }

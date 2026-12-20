@@ -176,6 +176,7 @@ fun NightScreen() {
     }
 
     var showAch by remember { mutableStateOf(false) }
+    var showCard by remember { mutableStateOf(false) }
     val results = remember(records, countFarts) { visibleAchievements(records, countFarts) }
 
     if (showAch) {
@@ -183,10 +184,16 @@ fun NightScreen() {
         return
     }
 
+    if (showCard) {
+        MorningCardScreen(records, countFarts) { showCard = false }
+        return
+    }
+
     ScreenColumn {
         Txt(if (sub == 0) "Последняя ночь" else "Динамика за месяц", 22, FontWeight.Bold)
         Segmented(listOf("Ночь", "Месяц"), sub, { sub = it })
         AchievementsLink(results.count { it.unlockedOn != null }, results.size, hasNewAchievement(records, results)) { showAch = true }
+        if (sub == 0 && records.isNotEmpty()) MorningCardLink { showCard = true }
         if (sub == 0) NightContent(records.lastOrNull(), countFarts) else MonthContent(records)
     }
 }
@@ -430,6 +437,10 @@ fun BraceletScreen() {
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
         ) { Txt("Проверить вибрацию", 17, FontWeight.SemiBold, c.onAccent) }
+
+        Txt("Узор вибрации", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Txt("Браслет играет узор сам. Нажмите «Проверить вибрацию», чтобы почувствовать.", 13, color = c.muted)
+        PatternPicker()
 
         Txt("Максимальная сила", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         Txt("При повторном храпе сила растёт ступенями до выбранного максимума.", 13, color = c.muted)

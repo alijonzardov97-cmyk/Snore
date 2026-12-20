@@ -56,6 +56,9 @@ private val achInfo = mapOf(
     "calm_week" to AchInfo("Неделя покоя", "7 ночей подряд без вибраций", Icons.star),
 )
 
+/** Название достижения по id. */
+fun achievementTitle(id: String): String = achInfo.getValue(id).title
+
 /** Достижения, которые сейчас видны: про пуки показываем только при включённом счётчике. */
 fun visibleAchievements(records: List<NightRecord>, countFarts: Boolean): List<Achievements.Result> =
     Achievements.evaluate(records).filter { countFarts || !it.needsFarts }
@@ -82,7 +85,9 @@ fun AchievementsScreen(records: List<NightRecord>, countFarts: Boolean, onBack: 
     val results = remember(records, countFarts) { visibleAchievements(records, countFarts) }
     val open = results.count { it.unlockedOn != null }
     val mega = results.firstOrNull { it.id == "mega" }
-    val rest = results.filter { it.id != "mega" }
+    // Сначала достижения про храп, потом особое «Мега-пук», потом остальные
+    val snore = results.filter { it.id in snoreIds }
+    val rest = results.filter { it.id != "mega" && it.id !in snoreIds }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -107,12 +112,20 @@ fun AchievementsScreen(records: List<NightRecord>, countFarts: Boolean, onBack: 
             }
             Bar(if (results.isEmpty()) 0f else open.toFloat() / results.size, Modifier.padding(top = 12.dp), 8)
         }
+        AchGrid(snore)
         if (mega != null) AchCard(mega, featured = true)
-        rest.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { AchCard(it, featured = false, modifier = Modifier.weight(1f)) }
-                if (row.size == 1) Box(Modifier.weight(1f))
-            }
+        AchGrid(rest)
+    }
+}
+
+private val snoreIds = setOf("quiet_harbor", "no_bracelet", "minus30", "calm_week")
+
+@Composable
+private fun AchGrid(list: List<Achievements.Result>) {
+    list.chunked(2).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { AchCard(it, featured = false, modifier = Modifier.weight(1f)) }
+            if (row.size == 1) Box(Modifier.weight(1f))
         }
     }
 }

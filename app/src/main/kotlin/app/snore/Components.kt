@@ -173,6 +173,7 @@ object Icons {
     val lock = listOf("M7 11V8a5 5 0 0 1 10 0v3", "M6 11h12v9H6z")
     val bolt = listOf("M13 2L4 14h7l-1 8 9-12h-7z")
     val chevron = listOf("M9 5l7 7-7 7")
+    val share = listOf("M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7")
     val back = listOf("M15 5l-7 7 7 7")
     val moon = listOf("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
     val bars = listOf("M5 20V10M12 20V4M19 20v-7")

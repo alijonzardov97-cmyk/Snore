@@ -2,6 +2,7 @@ package app.snore
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.snore.core.VibrationPattern
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Настройки приложения, хранятся в SharedPreferences. Вызвать [init] один раз (в Application). */
@@ -22,6 +23,8 @@ object SettingsStore {
     /** Сколько храпов подряд нужно для вибрации, 1..10. */
     val minEvents = MutableStateFlow(3)
     val theme = MutableStateFlow(ThemeId.AMBER)
+    /** Узор вибрации (id из VibrationPattern). */
+    val pattern = MutableStateFlow(VibrationPattern.TWICE)
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -36,6 +39,7 @@ object SettingsStore {
         phoneVibrate.value = p.getBoolean("phoneVibrate", true)
         countFarts.value = p.getBoolean("countFarts", false)
         minEvents.value = p.getInt("minEvents", 3).coerceIn(1, 10)
+        pattern.value = VibrationPattern.fromId(p.getInt("pattern", VibrationPattern.TWICE.id))
         theme.value = ThemeId.entries.firstOrNull { it.name == p.getString("theme", null) } ?: ThemeId.AMBER
     }
 
@@ -48,5 +52,6 @@ object SettingsStore {
     fun setPhoneVibrate(v: Boolean) { phoneVibrate.value = v; prefs?.edit()?.putBoolean("phoneVibrate", v)?.apply() }
     fun setCountFarts(v: Boolean) { countFarts.value = v; prefs?.edit()?.putBoolean("countFarts", v)?.apply() }
     fun setMinEvents(v: Int) { val n = v.coerceIn(1, 10); minEvents.value = n; prefs?.edit()?.putInt("minEvents", n)?.apply() }
+    fun setPattern(v: VibrationPattern) { pattern.value = v; prefs?.edit()?.putInt("pattern", v.id)?.apply() }
     fun setTheme(v: ThemeId) { theme.value = v; prefs?.edit()?.putString("theme", v.name)?.apply() }
 }

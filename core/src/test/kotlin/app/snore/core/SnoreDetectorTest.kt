@@ -23,6 +23,19 @@ class SnoreDetectorTest {
     }
 
     @Test
+    fun singleSnoreTriggersWhenMinEventsIsOne() {
+        val d = SnoreDetector(DetectorConfig(minEventsInSeries = 1))
+        assertEquals(1, snore(d, 0)?.level)
+    }
+
+    @Test
+    fun fiveSnoresNeededWhenConfigured() {
+        val d = SnoreDetector(DetectorConfig(minEventsInSeries = 5))
+        assertNull(snore(d, 0)); assertNull(snore(d, 4_000)); assertNull(snore(d, 8_000)); assertNull(snore(d, 12_000))
+        assertNotNull(snore(d, 16_000))
+    }
+
+    @Test
     fun longContinuousSnoreIsOneEvent() {
         val d = SnoreDetector()
         var trig: Trigger? = null

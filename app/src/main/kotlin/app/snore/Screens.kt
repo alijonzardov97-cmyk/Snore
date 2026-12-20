@@ -391,6 +391,7 @@ fun SettingsScreen() {
     val chargingOnly by SettingsStore.chargingOnly.collectAsState()
     val theme by SettingsStore.theme.collectAsState()
     val countFarts by SettingsStore.countFarts.collectAsState()
+    val minEvents by SettingsStore.minEvents.collectAsState()
     val cfg = remember { DetectorConfig() }
 
     ScreenColumn {
@@ -414,9 +415,18 @@ fun SettingsScreen() {
         }
 
         CardBox(padding = 16.dp) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Txt("Вибрировать после")
-                Txt("${cfg.minEventsInSeries} храпов подряд", 15, FontWeight.SemiBold, c.accent)
+            Txt("Вибрировать после")
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StepButton("−", enabled = minEvents > 1, label = "Меньше храпов") { SettingsStore.setMinEvents(minEvents - 1) }
+                Txt(
+                    "$minEvents ${snorePlural(minEvents)} подряд", 17, FontWeight.SemiBold, c.accent,
+                    Modifier.padding(horizontal = 16.dp), TextAlign.Center,
+                )
+                StepButton("+", enabled = minEvents < 10, label = "Больше храпов") { SettingsStore.setMinEvents(minEvents + 1) }
             }
             Divider()
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -473,5 +483,27 @@ fun SettingsScreen() {
         CardBox(padding = 16.dp) {
             SwitchRow("Считать пуки", "Отдельный счётчик за ночь, на вибрацию не влияет", countFarts, SettingsStore::setCountFarts)
         }
+    }
+}
+
+private fun snorePlural(n: Int): String = when {
+    n % 10 == 1 && n % 100 != 11 -> "храп"
+    n % 10 in 2..4 && n % 100 !in 12..14 -> "храпа"
+    else -> "храпов"
+}
+
+@Composable
+private fun StepButton(symbol: String, enabled: Boolean, label: String, onClick: () -> Unit) {
+    val c = LocalPalette.current
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(c.bg)
+            .border(1.dp, c.border, CircleShape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(symbol, 22, FontWeight.SemiBold, if (enabled) c.accent else c.muted.copy(alpha = 0.4f))
     }
 }

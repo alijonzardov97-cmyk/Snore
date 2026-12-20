@@ -190,6 +190,7 @@ class SnoreService : Service() {
                 detector.config = detector.config.copy(
                     scoreThreshold = threshold,
                     maxLevel = SettingsStore.maxLevel.value,
+                    minEventsInSeries = SettingsStore.minEvents.value,
                 )
                 val trigger = detector.onScore(now, score)
                 recorder.addStep(stepMs, score >= threshold)

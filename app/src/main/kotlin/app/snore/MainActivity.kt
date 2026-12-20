@@ -5,30 +5,65 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme { Screen() }
+            val theme by SettingsStore.theme.collectAsState()
+            val p = theme.palette
+            DisposableEffect(theme) {
+                val transparent = android.graphics.Color.TRANSPARENT
+                val style = if (theme == ThemeId.LIGHT) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            CompositionLocalProvider(LocalPalette provides p) {
+                MaterialTheme(
+                    colorScheme = if (theme == ThemeId.LIGHT) {
+                        lightColorScheme(primary = p.accent, background = p.bg, surface = p.card)
+                    } else {
+                        darkColorScheme(primary = p.accent, background = p.bg, surface = p.card)
+                    },
+                ) {
+                    AppRoot()
+                }
+            }
         }
     }
 
@@ -41,53 +76,59 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Screen() {
+    private fun AppRoot() {
+        val c = LocalPalette.current
         val running by SnoreState.running.collectAsState()
-        val score by SnoreState.score.collectAsState()
-        val events by SnoreState.eventsInSeries.collectAsState()
-        val triggers by SnoreState.triggers.collectAsState()
-        val error by SnoreState.error.collectAsState()
-        val threshold by SnoreState.threshold.collectAsState()
+        var tab by remember { mutableIntStateOf(0) }
 
         val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
             if (granted[Manifest.permission.RECORD_AUDIO] == true) startListening()
         }
+        val toggle = {
+            if (running) {
+                stopListening()
+            } else {
+                val needed = buildList {
+                    add(Manifest.permission.RECORD_AUDIO)
+                    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                permissions.launch(needed.toTypedArray())
+            }
+        }
 
+        Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    0 -> SleepScreen(toggle)
+                    1 -> NightScreen()
+                    2 -> BraceletScreen()
+                    else -> SettingsScreen()
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                TabItem("Сон", Icons.moon, tab == 0) { tab = 0 }
+                TabItem("Ночь", Icons.bars, tab == 1) { tab = 1 }
+                TabItem("Браслет", Icons.watch, tab == 2) { tab = 2 }
+                TabItem("Настройки", Icons.sliders, tab == 3) { tab = 3 }
+            }
+        }
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.RowScope.TabItem(label: String, icon: List<String>, selected: Boolean, onClick: () -> Unit) {
+        val c = LocalPalette.current
+        val color = if (selected) c.accent else c.muted
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 52.dp)
+                .clickable(role = Role.Tab, onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text("Snore", style = MaterialTheme.typography.headlineMedium)
-
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    if (running) {
-                        stopListening()
-                    } else {
-                        val needed = buildList {
-                            add(Manifest.permission.RECORD_AUDIO)
-                            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                        permissions.launch(needed.toTypedArray())
-                    }
-                },
-            ) { Text(if (running) "Остановить" else "Начать прослушивание") }
-
-            Text("Оценка храпа: ${"%.2f".format(score)}")
-            LinearProgressIndicator(progress = { score }, modifier = Modifier.fillMaxWidth())
-
-            Text("Порог срабатывания: ${"%.2f".format(threshold)}")
-            Slider(
-                value = threshold,
-                onValueChange = { SnoreState.threshold.value = it },
-                valueRange = 0.1f..0.9f,
-            )
-
-            Text("Храпов в серии: $events")
-            Text("Срабатываний вибрации: $triggers")
-
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            SvgIcon(icon, color)
+            Txt(label, 12, if (selected) FontWeight.SemiBold else FontWeight.Medium, color, Modifier.padding(top = 4.dp))
         }
     }
 }

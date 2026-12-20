@@ -16,7 +16,7 @@ interface Bracelet {
 }
 
 /**
- * Заглушка вместо BLE: пишет в лог и вибрирует сам телефон, чтобы проверить логику.
+ * Заглушка вместо BLE: пишет в лог и (если включено в настройках) вибрирует сам телефон.
  *
  * Будущий BLE-протокол (предложение): одна GATT-характеристика на запись,
  * 1 байт = level (0 = стоп, 1..3 = сила). Прошивка DA14531 сама выбирает длительность.
@@ -30,7 +30,9 @@ class PhoneBracelet(context: Context) : Bracelet {
             2 -> 600L
             else -> 1_000L
         }
-        Log.i("Bracelet", "vibrate level=$level (${ms} ms)")
-        vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        Log.i("Bracelet", "vibrate level=$level ($ms ms)")
+        if (SettingsStore.phoneVibrate.value) {
+            vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
     }
 }

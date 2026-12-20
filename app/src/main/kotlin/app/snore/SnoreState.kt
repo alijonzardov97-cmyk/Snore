@@ -11,7 +11,7 @@ object SnoreState {
     val eventsInSeries = MutableStateFlow(0)
     /** Сколько раз сработала вибрация за сессию. */
     val triggers = MutableStateFlow(0)
+    /** Доля шагов анализа, на которых запускалась нейросеть, 0..1. */
+    val nnShare = MutableStateFlow(0f)
     val error = MutableStateFlow<String?>(null)
-    /** Порог, меняется ползунком в UI на лету. */
-    val threshold = MutableStateFlow(0.35f)
 }

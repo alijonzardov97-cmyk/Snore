@@ -1,0 +1,44 @@
+package app.snore
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Настройки приложения, хранятся в SharedPreferences. Вызвать [init] один раз (в Application). */
+object SettingsStore {
+    private var prefs: SharedPreferences? = null
+
+    val threshold = MutableStateFlow(0.35f)
+    /** Шаг анализа: 500 или 1000 мс. */
+    val stepMs = MutableStateFlow(1000L)
+    val prefilter = MutableStateFlow(true)
+    val autostop = MutableStateFlow(true)
+    val chargingOnly = MutableStateFlow(false)
+    /** Максимальная сила вибрации, 1..3. */
+    val maxLevel = MutableStateFlow(3)
+    val phoneVibrate = MutableStateFlow(true)
+    val theme = MutableStateFlow(ThemeId.AMBER)
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        prefs = p
+        threshold.value = p.getFloat("threshold", 0.35f)
+        stepMs.value = p.getLong("stepMs", 1000L)
+        prefilter.value = p.getBoolean("prefilter", true)
+        autostop.value = p.getBoolean("autostop", true)
+        chargingOnly.value = p.getBoolean("chargingOnly", false)
+        maxLevel.value = p.getInt("maxLevel", 3)
+        phoneVibrate.value = p.getBoolean("phoneVibrate", true)
+        theme.value = ThemeId.entries.firstOrNull { it.name == p.getString("theme", null) } ?: ThemeId.AMBER
+    }
+
+    fun setThreshold(v: Float) { threshold.value = v; prefs?.edit()?.putFloat("threshold", v)?.apply() }
+    fun setStepMs(v: Long) { stepMs.value = v; prefs?.edit()?.putLong("stepMs", v)?.apply() }
+    fun setPrefilter(v: Boolean) { prefilter.value = v; prefs?.edit()?.putBoolean("prefilter", v)?.apply() }
+    fun setAutostop(v: Boolean) { autostop.value = v; prefs?.edit()?.putBoolean("autostop", v)?.apply() }
+    fun setChargingOnly(v: Boolean) { chargingOnly.value = v; prefs?.edit()?.putBoolean("chargingOnly", v)?.apply() }
+    fun setMaxLevel(v: Int) { maxLevel.value = v; prefs?.edit()?.putInt("maxLevel", v)?.apply() }
+    fun setPhoneVibrate(v: Boolean) { phoneVibrate.value = v; prefs?.edit()?.putBoolean("phoneVibrate", v)?.apply() }
+    fun setTheme(v: ThemeId) { theme.value = v; prefs?.edit()?.putString("theme", v.name)?.apply() }
+}

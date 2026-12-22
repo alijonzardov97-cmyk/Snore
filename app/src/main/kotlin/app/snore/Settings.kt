@@ -24,7 +24,7 @@ object SettingsStore {
     val minEvents = MutableStateFlow(3)
     /** Пауза после вибрации, секунды (1..120). */
     val cooldownSec = MutableStateFlow(120)
-    val theme = MutableStateFlow(ThemeId.AMBER)
+    val theme = MutableStateFlow(ThemeId.AURORA)
     /** Узор вибрации (id из VibrationPattern). */
     val pattern = MutableStateFlow(VibrationPattern.TWICE)
 
@@ -43,7 +43,7 @@ object SettingsStore {
         minEvents.value = p.getInt("minEvents", 3).coerceIn(1, 10)
         cooldownSec.value = p.getInt("cooldownSec", 120).coerceIn(1, 120)
         pattern.value = VibrationPattern.fromId(p.getInt("pattern", VibrationPattern.TWICE.id))
-        theme.value = ThemeId.entries.firstOrNull { it.name == p.getString("theme", null) } ?: ThemeId.AMBER
+        theme.value = ThemeId.entries.firstOrNull { it.name == p.getString("theme", null) } ?: ThemeId.AURORA
     }
 
     fun setThreshold(v: Float) { threshold.value = v; prefs?.edit()?.putFloat("threshold", v)?.apply() }

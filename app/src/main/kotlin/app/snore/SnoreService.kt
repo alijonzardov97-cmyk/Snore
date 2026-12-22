@@ -67,6 +67,7 @@ class SnoreService : Service() {
             SnoreState.error.value = null
             SnoreState.triggers.value = 0
             SnoreState.nnShare.value = 0f
+            SnoreState.startedAt.value = android.os.SystemClock.elapsedRealtime()
             SnoreState.running.value = true
             job = scope.launch { detectLoop() }
         }

@@ -15,7 +15,18 @@ data class Palette(
     val ok: Color,
 )
 
-enum class ThemeId(val label: String, val palette: Palette) {
+/** [scenic] - темы с нарисованным фоном и своим экраном «Сон». */
+enum class ThemeId(val label: String, val palette: Palette, val scenic: Boolean = false) {
+    AURORA(
+        "Аврора",
+        Palette(Color(0xFF060B1A), Color(0x8C081226), Color(0x29FFFFFF), Color(0x1FFFFFFF), Color(0xFFF2F7FF), Color(0xFFB5C6E0), Color(0xFF9CFFE0), Color(0xFF032019), Color(0xFF9CFFE0)),
+        scenic = true,
+    ),
+    SIYANIE(
+        "Сияние",
+        Palette(Color(0xFF040A16), Color(0xA6081226), Color(0x2EFFFFFF), Color(0x1FFFFFFF), Color(0xFFF5FBFF), Color(0xFFB5C6E0), Color(0xFF9CFFE0), Color(0xFF032019), Color(0xFF9CFFE0)),
+        scenic = true,
+    ),
     AMBER(
         "Янтарь",
         Palette(Color(0xFF0B1020), Color(0xFF151D33), Color(0xFF26304D), Color(0xFF1D2742), Color(0xFFEAEFFA), Color(0xFF9AA6C2), Color(0xFFF2B866), Color(0xFF1A1405), Color(0xFF5FD0C0)),
@@ -34,4 +45,4 @@ enum class ThemeId(val label: String, val palette: Palette) {
     ),
 }
 
-val LocalPalette = staticCompositionLocalOf { ThemeId.AMBER.palette }
+val LocalPalette = staticCompositionLocalOf { ThemeId.AURORA.palette }

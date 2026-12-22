@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                     colorScheme = if (theme == ThemeId.LIGHT) {
                         lightColorScheme(primary = p.accent, background = p.bg, surface = p.card)
                     } else {
-                        darkColorScheme(primary = p.accent, background = p.bg, surface = p.card)
+                        darkColorScheme(primary = p.accent, background = p.bg, surface = if (theme.scenic) p.bg else p.card)
                     },
                 ) {
                     AppRoot()
@@ -96,21 +96,29 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
-                    0 -> SleepScreen(toggle)
-                    1 -> NightScreen()
-                    2 -> BraceletScreen()
-                    else -> SettingsScreen()
+        val theme by SettingsStore.theme.collectAsState()
+        Box(Modifier.fillMaxSize().background(c.bg)) {
+            if (theme.scenic) SceneBackground(theme, sleep = tab == 0)
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (tab) {
+                        0 -> if (theme.scenic) ScenicSleepScreen(theme, toggle) else SleepScreen(toggle)
+                        1 -> NightScreen()
+                        2 -> BraceletScreen()
+                        else -> SettingsScreen()
+                    }
                 }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                TabItem("Сон", Icons.moon, tab == 0) { tab = 0 }
-                TabItem("Ночь", Icons.bars, tab == 1) { tab = 1 }
-                TabItem("Браслет", Icons.watch, tab == 2) { tab = 2 }
-                TabItem("Настройки", Icons.sliders, tab == 3) { tab = 3 }
+                if (theme.scenic) {
+                    ScenicBar(tab) { tab = it }
+                } else {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TabItem("Сон", Icons.moon, tab == 0) { tab = 0 }
+                        TabItem("Ночь", Icons.bars, tab == 1) { tab = 1 }
+                        TabItem("Браслет", Icons.watch, tab == 2) { tab = 2 }
+                        TabItem("Настройки", Icons.sliders, tab == 3) { tab = 3 }
+                    }
+                }
             }
         }
     }

@@ -15,5 +15,7 @@ object SnoreState {
     val nnShare = MutableStateFlow(0f)
     /** Пуков за текущую сессию (если счётчик включён). */
     val farts = MutableStateFlow(0)
+    /** Когда начали слушать (SystemClock.elapsedRealtime), 0 - не слушаем. */
+    val startedAt = MutableStateFlow(0L)
     val error = MutableStateFlow<String?>(null)
 }

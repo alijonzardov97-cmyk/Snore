@@ -206,10 +206,15 @@ private fun NightContent(record: NightRecord?, countFarts: Boolean) {
     }
     val h = record.listenedSec / 3600
     val m = record.listenedSec % 3600 / 60
-    Txt(record.date, 14, color = c.muted)
+    val theme by SettingsStore.theme.collectAsState()
+    val nightDate = remember(record.date) {
+        LocalDate.parse(record.date).plusDays(1).format(DateTimeFormatter.ofPattern("d MMMM", Locale("ru")))
+    }
+    Txt("Ночь на $nightDate", 14, color = c.muted)
+    if (theme.scenic) Txt(nightTitle(record.snoreFraction), 30, FontWeight.Bold)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatCard("${record.vibrations.size}", "вибраций", Modifier.weight(1f))
-        StatCard("%d:%02d".format(h, m), "прослушивание", Modifier.weight(1f))
+        StatCard("%d:%02d".format(h, m), "слушал", Modifier.weight(1f))
         StatCard(record.batteryDropPct?.let { "−$it%" } ?: "—", "заряд за ночь", Modifier.weight(1f))
     }
 
@@ -217,10 +222,38 @@ private fun NightContent(record: NightRecord?, countFarts: Boolean) {
         StatCard("${record.fartCount}", "пуков за ночь (примерно)", Modifier.fillMaxWidth())
     }
 
+    val hours = listOf(23, 0, 1, 2, 3, 4, 5, 6)
+    val values = hours.map { record.hourlySnoringSec.getOrElse(it) { 0 } }
+    when (theme) {
+        ThemeId.SIYANIE -> AuroraChart(hours, values)
+        ThemeId.AURORA -> WaveChart(hours, values)
+        else -> BarChart(hours, values)
+    }
+
+    Txt("Вибрации", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+    if (record.vibrations.isEmpty()) {
+        Txt("В эту ночь вибраций не было", 14, color = c.muted)
+    }
+    val fmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    record.vibrations.sortedBy { it.timeMs }.forEach { v ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Txt(fmt.format(Date(v.timeMs)), 15)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Txt(listOf("слабая", "средняя", "сильная")[(v.level - 1).coerceIn(0, 2)], 14, color = c.muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (1..3).forEach { i -> Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= v.level) c.accent else c.border)) }
+                }
+            }
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun BarChart(hours: List<Int>, values: List<Int>) {
+    val c = LocalPalette.current
     CardBox {
         Txt("Храп по часам", 15, FontWeight.SemiBold)
-        val hours = listOf(23, 0, 1, 2, 3, 4, 5, 6)
-        val values = hours.map { record.hourlySnoringSec.getOrElse(it) { 0 } }
         val top = maxOf(values.max(), 1)
         Row(
             Modifier.fillMaxWidth().height(130.dp).padding(top = 14.dp),
@@ -241,24 +274,6 @@ private fun NightContent(record: NightRecord?, countFarts: Boolean) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             hours.forEach { Txt("%02d".format(it), 12, color = c.muted, modifier = Modifier.weight(1f), align = TextAlign.Center) }
         }
-    }
-
-    Txt("Вибрации", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-    if (record.vibrations.isEmpty()) {
-        Txt("В эту ночь вибраций не было", 14, color = c.muted)
-    }
-    val fmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    record.vibrations.sortedBy { it.timeMs }.forEach { v ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Txt(fmt.format(Date(v.timeMs)), 15)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Txt(listOf("слабая", "средняя", "сильная")[(v.level - 1).coerceIn(0, 2)], 14, color = c.muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (1..3).forEach { i -> Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= v.level) c.accent else c.border)) }
-                }
-            }
-        }
-        Divider()
     }
 }
 
@@ -524,8 +539,9 @@ fun SettingsScreen() {
         }
 
         Txt("Цветовая схема", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        ThemeId.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeId.entries.forEach { t ->
+            row.forEach { t ->
                 val on = t == theme
                 val shape = RoundedCornerShape(16.dp)
                 Column(
@@ -546,6 +562,7 @@ fun SettingsScreen() {
                     Txt(t.label, 12, FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
                 }
             }
+        }
         }
 
         Txt("Энергосбережение", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))

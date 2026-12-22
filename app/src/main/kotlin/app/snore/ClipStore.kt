@@ -31,6 +31,14 @@ object ClipStore {
         }
     }
 
+    fun delete(info: ClipInfo) {
+        synchronized(lock) { file(info).delete() }
+    }
+
+    fun deleteAll() {
+        synchronized(lock) { list().forEach { file(it).delete() } }
+    }
+
     fun save(clip: AudioClip, sampleRate: Int) {
         synchronized(lock) {
             if (dir == null || clip.samples.isEmpty()) return

@@ -88,6 +88,12 @@ fun Recordings(night: String, countFarts: Boolean) {
         }
     }
 
+    fun remove(info: ClipInfo) {
+        if (playing == info) stop()
+        ClipStore.delete(info)
+        clips = clips - info
+    }
+
     val snores = clips.filter { it.kind == ClipKind.SNORE }.sortedByDescending { it.score }
     val farts = if (countFarts) clips.filter { it.kind == ClipKind.FART }.sortedByDescending { it.score } else emptyList()
 
@@ -97,14 +103,14 @@ fun Recordings(night: String, countFarts: Boolean) {
             snores.forEach { info ->
                 // громкость сравнивается внутри ночи: в пределах 6 дБ от самой громкой
                 val label = if (loudest - info.score <= 60) "очень громко" else "громко"
-                ClipRow(info, label, false, playing == info, progress) { toggle(info) }
+                ClipRow(info, label, false, playing == info, progress, { remove(info) }) { toggle(info) }
             }
         }
     }
     if (farts.isNotEmpty()) {
         ClipSection("Записи пуков", "5 самых долгих за ночь") {
             farts.forEach { info ->
-                ClipRow(info, "%.1f с".format(Locale("ru"), info.score / 1000f), info.score >= 1500, playing == info, progress) { toggle(info) }
+                ClipRow(info, "%.1f с".format(Locale("ru"), info.score / 1000f), info.score >= 1500, playing == info, progress, { remove(info) }) { toggle(info) }
             }
         }
     }
@@ -124,7 +130,7 @@ private fun ClipSection(title: String, note: String, rows: @Composable () -> Uni
 }
 
 @Composable
-private fun ClipRow(info: ClipInfo, label: String, mega: Boolean, playing: Boolean, progress: Float, onClick: () -> Unit) {
+private fun ClipRow(info: ClipInfo, label: String, mega: Boolean, playing: Boolean, progress: Float, onDelete: () -> Unit, onClick: () -> Unit) {
     val c = LocalPalette.current
     val time = remember(info) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(info.timeMs)) }
     var wave by remember(info) { mutableStateOf(emptyList<Float>()) }
@@ -177,6 +183,13 @@ private fun ClipRow(info: ClipInfo, label: String, mega: Boolean, playing: Boole
                     drawRoundRect(if (on) active else idle, Offset(i * step, (size.height - h) / 2), Size(step * 0.6f, h), CornerRadius(2.dp.toPx()))
                 }
             }
+        }
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onDelete)
+                .semantics { contentDescription = "Удалить запись $time" },
+            contentAlignment = Alignment.Center,
+        ) {
+            SvgIcon(Icons.trash, c.muted, 20.dp)
         }
     }
     Divider()

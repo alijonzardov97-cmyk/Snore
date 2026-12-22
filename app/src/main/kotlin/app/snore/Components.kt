@@ -172,6 +172,7 @@ object Icons {
     val star = listOf("M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z")
     val lock = listOf("M7 11V8a5 5 0 0 1 10 0v3", "M6 11h12v9H6z")
     val bolt = listOf("M13 2L4 14h7l-1 8 9-12h-7z")
+    val trash = listOf("M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v5M14 11v5")
     val chevron = listOf("M9 5l7 7-7 7")
     val share = listOf("M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7")
     val back = listOf("M15 5l-7 7 7 7")

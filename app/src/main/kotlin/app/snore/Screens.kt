@@ -484,6 +484,9 @@ fun SettingsScreen() {
     val countFarts by SettingsStore.countFarts.collectAsState()
     val recordSound by SettingsStore.recordSound.collectAsState()
     var askRecord by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    var clipCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { clipCount = withContext(Dispatchers.IO) { ClipStore.list().size } }
     val minEvents by SettingsStore.minEvents.collectAsState()
     val cooldownSec by SettingsStore.cooldownSec.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -597,6 +600,18 @@ fun SettingsScreen() {
             SwitchRow("Записывать звук", "Самые громкие эпизоды остаются на телефоне 7 дней", recordSound) {
                 if (it) askRecord = true else SettingsStore.setRecordSound(false)
             }
+            if (clipCount > 0) {
+                val danger = if (theme == ThemeId.LIGHT) Color(0xFFB3261E) else Color(0xFFFF8A80)
+                Divider()
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { askDelete = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SvgIcon(Icons.trash, danger, 20.dp)
+                    Txt("Удалить все записи ($clipCount)", 15, FontWeight.Medium, danger)
+                }
+            }
         }
 
         if (askRecord) {
@@ -609,6 +624,19 @@ fun SettingsScreen() {
                     TextButton(onClick = { SettingsStore.setRecordSound(true); askRecord = false }) { Txt("Включить", 15, FontWeight.Bold, c.accent) }
                 },
                 dismissButton = { TextButton(onClick = { askRecord = false }) { Txt("Отмена", 15, color = c.text) } },
+            )
+        }
+
+        if (askDelete) {
+            AlertDialog(
+                onDismissRequest = { askDelete = false },
+                containerColor = c.bg,
+                title = { Txt("Удалить все записи?", 18, FontWeight.Bold) },
+                text = { Txt("Записи храпа и пуков ($clipCount) будут удалены без возможности восстановления. Статистика ночей останется.", 14, color = c.muted) },
+                confirmButton = {
+                    TextButton(onClick = { ClipStore.deleteAll(); clipCount = 0; askDelete = false }) { Txt("Удалить", 15, FontWeight.Bold, c.accent) }
+                },
+                dismissButton = { TextButton(onClick = { askDelete = false }) { Txt("Отмена", 15, color = c.text) } },
             )
         }
 

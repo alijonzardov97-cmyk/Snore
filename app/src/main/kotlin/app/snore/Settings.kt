@@ -25,6 +25,8 @@ object SettingsStore {
     /** Пауза после вибрации, секунды (1..120). */
     val cooldownSec = MutableStateFlow(120)
     val theme = MutableStateFlow(ThemeId.AURORA)
+    /** Записывать самые громкие эпизоды. По умолчанию выключено. */
+    val recordSound = MutableStateFlow(false)
     /** Узор вибрации (id из VibrationPattern). */
     val pattern = MutableStateFlow(VibrationPattern.TWICE)
 
@@ -40,6 +42,7 @@ object SettingsStore {
         maxLevel.value = p.getInt("maxLevel", 3)
         phoneVibrate.value = p.getBoolean("phoneVibrate", true)
         countFarts.value = p.getBoolean("countFarts", false)
+        recordSound.value = p.getBoolean("recordSound", false)
         minEvents.value = p.getInt("minEvents", 3).coerceIn(1, 10)
         cooldownSec.value = p.getInt("cooldownSec", 120).coerceIn(1, 120)
         pattern.value = VibrationPattern.fromId(p.getInt("pattern", VibrationPattern.TWICE.id))
@@ -54,6 +57,7 @@ object SettingsStore {
     fun setMaxLevel(v: Int) { maxLevel.value = v; prefs?.edit()?.putInt("maxLevel", v)?.apply() }
     fun setPhoneVibrate(v: Boolean) { phoneVibrate.value = v; prefs?.edit()?.putBoolean("phoneVibrate", v)?.apply() }
     fun setCountFarts(v: Boolean) { countFarts.value = v; prefs?.edit()?.putBoolean("countFarts", v)?.apply() }
+    fun setRecordSound(v: Boolean) { recordSound.value = v; prefs?.edit()?.putBoolean("recordSound", v)?.apply() }
     fun setCooldownSec(v: Int) { val n = v.coerceIn(1, 120); cooldownSec.value = n; prefs?.edit()?.putInt("cooldownSec", n)?.apply() }
     fun setMinEvents(v: Int) { val n = v.coerceIn(1, 10); minEvents.value = n; prefs?.edit()?.putInt("minEvents", n)?.apply() }
     fun setPattern(v: VibrationPattern) { pattern.value = v; prefs?.edit()?.putInt("pattern", v.id)?.apply() }

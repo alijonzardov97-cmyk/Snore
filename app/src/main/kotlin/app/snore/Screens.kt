@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -229,6 +231,8 @@ private fun NightContent(record: NightRecord?, countFarts: Boolean) {
         ThemeId.AURORA -> WaveChart(hours, values)
         else -> BarChart(hours, values)
     }
+
+    Recordings(record.date, countFarts)
 
     Txt("Вибрации", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
     if (record.vibrations.isEmpty()) {
@@ -478,6 +482,8 @@ fun SettingsScreen() {
     val chargingOnly by SettingsStore.chargingOnly.collectAsState()
     val theme by SettingsStore.theme.collectAsState()
     val countFarts by SettingsStore.countFarts.collectAsState()
+    val recordSound by SettingsStore.recordSound.collectAsState()
+    var askRecord by remember { mutableStateOf(false) }
     val minEvents by SettingsStore.minEvents.collectAsState()
     val cooldownSec by SettingsStore.cooldownSec.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -587,6 +593,23 @@ fun SettingsScreen() {
         Txt("Дополнительно", 15, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         CardBox(padding = 16.dp) {
             SwitchRow("Считать пуки", "Отдельный счётчик за ночь, на вибрацию не влияет", countFarts, SettingsStore::setCountFarts)
+            Divider()
+            SwitchRow("Записывать звук", "Самые громкие эпизоды остаются на телефоне 7 дней", recordSound) {
+                if (it) askRecord = true else SettingsStore.setRecordSound(false)
+            }
+        }
+
+        if (askRecord) {
+            AlertDialog(
+                onDismissRequest = { askRecord = false },
+                containerColor = c.bg,
+                title = { Txt("Запись звука в спальне", 18, FontWeight.Bold) },
+                text = { Txt("В записи могут попасть разговоры и другие люди в комнате. Файлы никуда не отправляются.", 14, color = c.muted) },
+                confirmButton = {
+                    TextButton(onClick = { SettingsStore.setRecordSound(true); askRecord = false }) { Txt("Включить", 15, FontWeight.Bold, c.accent) }
+                },
+                dismissButton = { TextButton(onClick = { askRecord = false }) { Txt("Отмена", 15, color = c.text) } },
+            )
         }
 
         AboutLink(updateState is UpdateState.Available || updateState is UpdateState.Ready || updateState is UpdateState.Downloading) { showAbout = true }

@@ -19,6 +19,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import app.snore.core.ClipCapture
 import app.snore.core.DetectorConfig
 import app.snore.core.EventCounter
 import app.snore.core.LoudnessGate
@@ -131,6 +132,7 @@ class SnoreService : Service() {
         val recorder = NightRecorder()
         val fartCounter = EventCounter()
         SnoreState.farts.value = 0
+        var capture: ClipCapture? = null
         val startedMs = SystemClock.elapsedRealtime()
         val batteryAtStart = batteryPct()
         val chargingAtStart = isCharging()
@@ -181,8 +183,10 @@ class SnoreService : Service() {
                         fartScore = categories.firstOrNull { it.label.equals("Fart", ignoreCase = true) }?.score ?: 0f
                     }
                 }
+                var newFart = false
                 if (SettingsStore.countFarts.value) {
                     if (fartCounter.onScore(now, fartScore, stepMs.toLong())) {
+                        newFart = true
                         SnoreState.farts.value += 1
                         recorder.addFart()
                     }
@@ -200,6 +204,16 @@ class SnoreService : Service() {
                 )
                 val trigger = detector.onScore(now, score)
                 recorder.addStep(stepMs, score >= threshold)
+
+                if (SettingsStore.recordSound.value) {
+                    val cap = capture ?: ClipCapture(sampleRate).also { capture = it }
+                    val farting = SettingsStore.countFarts.value && fartScore >= fartCounter.threshold
+                    cap.feed(buf, read, System.currentTimeMillis(), score >= threshold, newFart, farting)
+                        .forEach { ClipStore.save(it, sampleRate) }
+                    if (trigger != null) cap.mute()
+                } else {
+                    capture = null
+                }
 
                 SnoreState.score.value = score
                 SnoreState.eventsInSeries.value = detector.eventsInSeries
@@ -222,6 +236,7 @@ class SnoreService : Service() {
             runCatching { record.stop() }
             record.release()
             classifier.close()
+            capture?.finish()?.forEach { ClipStore.save(it, sampleRate) }
             if (!chargingAtStart && !isCharging()) {
                 recorder.setBatteryDrop((batteryAtStart - batteryPct()).coerceAtLeast(0))
             }
